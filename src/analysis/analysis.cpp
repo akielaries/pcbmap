@@ -159,7 +159,9 @@ Analysis analyse(const Board& board, Config cfg) {
       out.report.copper_heat_w = dc.copper_heat_w;
       out.report.worst_drop_mv = dc.worst_drop_mv;
       out.report.lumped = dc.lumped;
-      heat_in.extra.emplace_back(dc.layer, &dc.heat);
+      for (int k = 0; k < layer_count; ++k) {
+        heat_in.extra.emplace_back(k, &dc.heat[k]);
+      }
       add_lumped_heat(heat_in.parts, cfg, dc);
     } catch (const std::exception& e) {
       out.warnings.push_back(std::string("supply maps skipped: ") + e.what());
@@ -183,8 +185,8 @@ Analysis analyse(const Board& board, Config cfg) {
   watch.lap("heat");
 
   if (out.report.has_dc) {
-    out.maps.push_back(current_map(dc, layer_count));
-    out.maps.push_back(drop_map(dc, cfg.dc->volt, layer_count));
+    out.maps.push_back(current_map(dc));
+    out.maps.push_back(drop_map(dc, cfg.dc->volt));
   }
 
   if (cfg.crosstalk) {

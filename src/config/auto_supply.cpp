@@ -33,26 +33,27 @@ std::optional<double> series_ohm(const Footprint& part) {
   return std::nullopt;
 }
 
-/// the copper layer that carries most of the supply nets' copper
-int busiest_layer(const Board& board, const std::set<int>& nets) {
-  std::vector<double> area(board.copper_layers.size(), 0.0);
-  for (const Track& t : board.tracks) {
-    if (nets.count(t.net)) {
-      area[t.layer] += std::hypot(t.b.x - t.a.x, t.b.y - t.a.y) * t.width;
+/// the two nets a series part joins: `known` is the supply net it was reached from.
+/// a fuse has exactly two. a pass transistor or a four-terminal shunt has more (gate,
+/// sense lines), and there the other end is the remaining net that is named like a rail
+std::optional<int> other_end(const Board& board, const Footprint& part, const std::set<int>& known) {
+  std::set<int> nets = live_nets(board, part);
+  int reached = 0;
+  std::vector<int> rest;
+  for (int net : nets) {
+    if (known.count(net)) {
+      ++reached;
+    } else if (nets.size() == 2 || looks_like_rail(board.nets[net])) {
+      rest.push_back(net);
     }
   }
-  for (const ZoneFill& fill : board.fills) {
-    if (!nets.count(fill.net)) {
-      continue;
-    }
-    double twice = 0.0;
-    for (size_t k = 0; k < fill.pts.size(); ++k) {
-      Vec2 p = fill.pts[k], q = fill.pts[(k + 1) % fill.pts.size()];
-      twice += p.x * q.y - q.x * p.y;
-    }
-    area[fill.layer] += std::abs(twice) / 2.0;
+  if (reached != 1 || rest.empty()) {
+    return std::nullopt;
   }
-  return static_cast<int>(std::max_element(area.begin(), area.end()) - area.begin());
+  auto pads_on = [&](int net) {
+    return std::count_if(part.pads.begin(), part.pads.end(), [&](const Pad& p) { return p.net == net; });
+  };
+  return *std::max_element(rest.begin(), rest.end(), [&](int a, int b) { return pads_on(a) < pads_on(b); });
 }
 
 }  // namespace
@@ -84,13 +85,18 @@ void derive_supply(Config& cfg, const Board& board, std::vector<std::string>& no
   for (bool grew = true; grew;) {
     grew = false;
     for (const Footprint& part : board.footprints) {
-      std::set<int> ends = live_nets(board, part);
-      if (ends.size() != 2 || used.count(part.ref)) {
+      if (used.count(part.ref) || part.ref == source->ref) {
         continue;
       }
-      int a = *ends.begin(), b = *ends.rbegin();
-      if (nets.count(a) == nets.count(b)) {
-        continue;  // not on the supply at all, or both ends already known
+      auto far = other_end(board, part, nets);
+      if (!far) {
+        continue;
+      }
+      int b = *far, a = 0;
+      for (int net : live_nets(board, part)) {
+        if (nets.count(net)) {
+          a = net;
+        }
       }
       auto ohm = series_ohm(part);
       if (!ohm) {
@@ -100,9 +106,6 @@ void derive_supply(Config& cfg, const Board& board, std::vector<std::string>& no
           used.insert(part.ref);
         }
         continue;
-      }
-      if (!nets.count(a)) {
-        std::swap(a, b);
       }
       dc.bridges.push_back({part.ref, board.nets[a], board.nets[b], *ohm});
       cfg.dc_heat_parts.push_back(part.ref);
@@ -140,7 +143,6 @@ void derive_supply(Config& cfg, const Board& board, std::vector<std::string>& no
   for (int n : nets) {
     dc.nets.push_back(board.nets[n]);
   }
-  dc.layer = board.copper_layers[busiest_layer(board, nets)];
   cfg.dc = std::move(dc);
 }
 

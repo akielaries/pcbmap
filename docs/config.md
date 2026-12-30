@@ -13,7 +13,7 @@ table or as fields on the parts in KiCad.
 | crosstalk: track height | the thinnest dielectric in the stack |
 | crosstalk: how fast a net is | guessed from the name: reset, enable, LED and address lines are static, I2C / UART / CAN are slow, the rest fast |
 | supply nets, fuses and shunts | followed outward from the supply input through two-pad parts with a known resistance |
-| supply layer | the layer that carries most of the supply copper |
+| supply copper | the supply nets on every layer, joined by their vias and plated holes |
 
 ## the numbers you supply
 
@@ -132,7 +132,7 @@ The shunts R10 to R15 are picked up from their values. Result: 4.87 A from the j
 ## example: a compute board
 
 An 8-layer FPGA and microcontroller board. The difference from the backplane is where the heat comes from:
-many chips and a chain of regulators, not one supply path.
+many chips and a chain of regulators. The supply path is short, and crosses three layers.
 
 | part | what it is | Heat (W) | how it was estimated |
 |---|---|---|---|
@@ -150,9 +150,22 @@ many chips and a chain of regulators, not one supply path.
 Result: 6.62 W in total, hottest point 38.4 C above ambient at the small linear regulator U9, which has the
 least copper to spread into. These are illustrative numbers, not measurements.
 
-The supply maps do not work on this board yet. The current solver follows the supply on one copper layer,
-which suits a backplane whose 12 V bus is a single pour. Here the input path changes layers on its way to the
-regulators, and each regulator starts a new rail, so only the heat and crosstalk maps are available.
+For the supply maps, 12 V comes in on the barrel jack and passes a fuse, a reverse-protection transistor
+and a 10 milliohm sense resistor before it reaches the two buck converters:
+
+| part | what it is | Draws | Supply in (V) | Series (ohm) |
+|---|---|---|---|---|
+| J1 | 12 V barrel jack | | 12 | |
+| F1 | 3 A resettable fuse | | | 0.05 |
+| Q1 | reverse-protection transistor | | | 0.013 (its on resistance) |
+| U2 | 12 V to 5 V buck | 4.5W | | |
+| U3 | 12 V to 3.3 V buck | 3W | | |
+
+The sense resistor R2 is picked up from its value. Result: 0.62 A from the jack, 181 mV worst drop, of which
+about 130 mV is in copper: this path runs through tracks as narrow as 0.15 to 0.25 mm on three layers.
+
+Only the 12 V tree is mapped. The rails the converters make (5 V, 3.3 V, 1.8 V and so on) are separate
+supplies; what their parts draw shows up as the converters' load.
 
 ## optional: a JSON config
 
@@ -200,7 +213,7 @@ ready to edit. `configs/backplane.json` is a hand-written example.
 | `stack` | per copper layer, front to back: copper thickness, the laminate that spreads heat with it (`slab_mm`), and the dielectric down to the next layer (`below_mm`). Left out: derived from the board's stack-up |
 | `air` | ambient temperature and one cooling coefficient per face in W/m2K; 11 is still air |
 | `parts` | watts dissipated per part reference; drives the heat map |
-| `dc` | the supply path on one layer; drives the current and voltage drop maps |
+| `dc` | the supply path; drives the current and voltage drop maps. `layer` limits it to one copper layer, leave it out to use all of them |
 | `dc.nets` | every net the supply current flows through |
 | `dc.source` | the part the supply enters through; its pads on the supply nets are held at `volt` |
 | `dc.bridges` | two-pad parts in the path (fuse, shunt) as a resistance between net `a` and net `b` |

@@ -41,7 +41,7 @@ struct Terminal {
 };
 
 struct DcConfig {
-  std::string layer;
+  std::string layer;  ///< solve on this layer alone; empty: every layer, joined by vias
   double volt = 0.0;  ///< the voltage solved at
   /// for a supply that may be anything in a range (9 to 24 V in); equal when it is fixed
   double volt_min = 0.0, volt_max = 0.0;

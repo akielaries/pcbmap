@@ -29,7 +29,7 @@ Terminal terminal_from(const Json& j) {
 
 DcConfig dc_from(const Json& j) {
   DcConfig dc;
-  dc.layer = j.at("layer").get<std::string>();
+  dc.layer = j.value("layer", "");
   dc.volt = j.at("volt").get<double>();
   dc.volt_min = j.value("volt_min", dc.volt);
   dc.volt_max = j.value("volt_max", dc.volt);

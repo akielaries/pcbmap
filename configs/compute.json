@@ -65,7 +65,59 @@
   "U17": 0.5,
   "U13": 0.2
  },
- "dc_heat_parts": [],
+ "dc_heat_parts": [
+  "F1",
+  "Q1",
+  "R2"
+ ],
+ "dc": {
+  "layer": "",
+  "volt": 12.0,
+  "nets": [
+   "+12V_JACK",
+   "+12V",
+   "/POWER/12V_FUSED",
+   "/POWER/12V_PROT",
+   "unconnected-(J1-Pad3)"
+  ],
+  "source": {
+   "ref": "J1"
+  },
+  "bridges": [
+   {
+    "ref": "F1",
+    "a": "+12V_JACK",
+    "b": "/POWER/12V_FUSED",
+    "ohm": 0.05
+   },
+   {
+    "ref": "Q1",
+    "a": "/POWER/12V_FUSED",
+    "b": "/POWER/12V_PROT",
+    "ohm": 0.013
+   },
+   {
+    "ref": "R2",
+    "a": "/POWER/12V_PROT",
+    "b": "+12V",
+    "ohm": 0.01
+   }
+  ],
+  "loads": [
+   {
+    "ref": "U2",
+    "name": "LMR33630ADDA",
+    "amp": 0.0,
+    "watt": 4.5
+   },
+   {
+    "ref": "U3",
+    "name": "LMR33630ADDA",
+    "amp": 0.0,
+    "watt": 3.0
+   }
+  ]
+ },
  "crosstalk": {
   "skip": "(GND|VSS|VCC|VDD|VBUS|VIN|VBAT|VNEG|^\\+|[0-9]V[0-9]|[0-9]V$|[0-9]V_|^$|unconnected)",
   "height_mm": 0.0764,

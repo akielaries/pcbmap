@@ -25,10 +25,11 @@ double mean_at(const std::vector<double>& v, const std::vector<int>& cells) {
 }
 
 // current through every cell edge, shared half and half between the two cells it joins
-void spread_flows(DcResult& out, const DcCopper& cu, const std::vector<Edge>& sheet_edges,
+void spread_flows(DcResult& out, const DcStack& stack, const std::vector<Edge>& sheet_edges,
                   const std::vector<double>& volt) {
-  const Grid& g = cu.cells;
-  std::vector<double> jx(g.count(), 0.0), jy(g.count(), 0.0), heat(g.count(), 0.0);
+  const Grid& g = stack.cells;
+  int n = g.count(), layers = static_cast<int>(stack.layers.size());
+  std::vector<double> jx(volt.size(), 0.0), jy(volt.size(), 0.0), heat(volt.size(), 0.0);
   for (const Edge& e : sheet_edges) {
     if (std::isnan(volt[e.a]) || std::isnan(volt[e.b])) {
       continue;
@@ -42,17 +43,25 @@ void spread_flows(DcResult& out, const DcCopper& cu, const std::vector<Edge>& sh
     }
   }
   const float nan = std::numeric_limits<float>::quiet_NaN();
-  out.density = Field(g.nx, g.ny, nan);
-  out.heat = Field(g.nx, g.ny, 0.0f);
-  for (int k = 0; k < g.count(); ++k) {
-    if (std::isnan(volt[k])) {
+  for (int layer = 0; layer < layers; ++layer) {
+    out.volt.emplace_back(g.nx, g.ny, nan);
+    out.density.emplace_back(g.nx, g.ny, nan);
+    out.heat.emplace_back(g.nx, g.ny, 0.0f);
+    if (!stack.layers[layer].used) {
       continue;
     }
-    // amps divided by the copper width that sits in the cell
-    double width_mm = std::max<double>(cu.fraction.v[k], 0.05) * g.cell;
-    out.density.v[k] = static_cast<float>(std::hypot(jx[k], jy[k]) / width_mm);
-    out.heat.v[k] = static_cast<float>(heat[k]);
-    out.copper_heat_w += heat[k];
+    for (int c = 0; c < n; ++c) {
+      int k = stack.node(layer, c);
+      if (std::isnan(volt[k])) {
+        continue;
+      }
+      // amps divided by the copper width that sits in the cell
+      double width_mm = std::max<double>(stack.layers[layer].fraction.v[c], 0.05) * g.cell;
+      out.volt[layer].v[c] = static_cast<float>(volt[k]);
+      out.density[layer].v[c] = static_cast<float>(std::hypot(jx[k], jy[k]) / width_mm);
+      out.heat[layer].v[c] = static_cast<float>(heat[k]);
+      out.copper_heat_w += heat[k];
+    }
   }
 }
 
@@ -60,22 +69,24 @@ void spread_flows(DcResult& out, const DcCopper& cu, const std::vector<Edge>& sh
 
 DcResult solve_dc(const Board& board, const Config& cfg, const Grid& cells, const Mask& inside) {
   const DcConfig& dc = *cfg.dc;
-  auto stack = std::find_if(cfg.stack.begin(), cfg.stack.end(),
-                            [&](const StackEntry& s) { return s.layer == dc.layer; });
-  if (stack == cfg.stack.end()) {
-    throw std::runtime_error("supply layer " + dc.layer + " is missing from the stack");
-  }
-  DcCopper cu = build_dc_copper(board, dc, stack->cu_um, cells);
+  DcStack stack = build_dc_stack(board, cfg, cells);
+  int layers = static_cast<int>(stack.layers.size());
 
-  Network net(cells.count());
-  add_sheet_edges(net.edges, cells, cu.sheet, inside, &cu.owner, 0);
+  Network net(cells.count() * layers);
+  for (int layer = 0; layer < layers; ++layer) {
+    if (stack.layers[layer].used) {
+      add_sheet_edges(net.edges, cells, stack.layers[layer].sheet, inside, &stack.layers[layer].owner,
+                      stack.node(layer, 0));
+    }
+  }
   std::vector<Edge> sheet_edges = net.edges;
+  add_barrels(net.edges, board, cfg, stack);
 
   std::vector<BridgeCells> bridges;
   for (const Bridge& br : dc.bridges) {
     BridgeCells bc{&br, {}, {}};
-    bc.a = terminal_cells(board, cu, br.ref, cu.slot_of(board.net_index(br.net_a)), {});
-    bc.b = terminal_cells(board, cu, br.ref, cu.slot_of(board.net_index(br.net_b)), {});
+    bc.a = terminal_nodes(board, stack, br.ref, stack.slot_of(board.net_index(br.net_a)), {});
+    bc.b = terminal_nodes(board, stack, br.ref, stack.slot_of(board.net_index(br.net_b)), {});
     if (bc.a.empty() || bc.b.empty()) {
       throw std::runtime_error("bridge " + br.ref + ": its pads are not on " + br.net_a + " and " + br.net_b);
     }
@@ -89,7 +100,7 @@ DcResult solve_dc(const Board& board, const Config& cfg, const Grid& cells, cons
     bridges.push_back(std::move(bc));
   }
 
-  std::vector<int> source = terminal_cells(board, cu, dc.source.ref, -1, dc.source.pads);
+  std::vector<int> source = terminal_nodes(board, stack, dc.source.ref, -1, dc.source.pads);
   if (source.empty()) {
     throw std::runtime_error("source " + dc.source.ref + " has no pads on the supply nets");
   }
@@ -102,15 +113,14 @@ DcResult solve_dc(const Board& board, const Config& cfg, const Grid& cells, cons
   keep_reachable(net, source);
 
   DcResult out;
-  out.layer = board.layer_index(dc.layer);
   for (const Terminal& load : dc.loads) {
-    std::vector<int> pads = terminal_cells(board, cu, load.ref, -1, load.pads);
+    std::vector<int> pads = terminal_nodes(board, stack, load.ref, -1, load.pads);
     if (pads.empty()) {
       throw std::runtime_error("load " + load.ref + " has no pads on the supply nets");
     }
     for (int k : pads) {
       if (!net.active[k]) {
-        throw std::runtime_error("load " + load.ref + " is not joined to the source by copper on " + dc.layer);
+        throw std::runtime_error("load " + load.ref + " is not joined to the source by supply copper");
       }
       net.inflow[k] -= load.amp / static_cast<double>(pads.size());
     }
@@ -118,15 +128,12 @@ DcResult solve_dc(const Board& board, const Config& cfg, const Grid& cells, cons
   }
 
   std::vector<double> volt = solve_network(net);
-
-  out.volt = Field(cells.nx, cells.ny, std::numeric_limits<float>::quiet_NaN());
-  for (int k = 0; k < cells.count(); ++k) {
-    if (!std::isnan(volt[k])) {
-      out.volt.v[k] = static_cast<float>(volt[k]);
-      out.worst_drop_mv = std::max(out.worst_drop_mv, (dc.volt - volt[k]) * 1e3);
+  for (double v : volt) {
+    if (!std::isnan(v)) {
+      out.worst_drop_mv = std::max(out.worst_drop_mv, (dc.volt - v) * 1e3);
     }
   }
-  spread_flows(out, cu, sheet_edges, volt);
+  spread_flows(out, stack, sheet_edges, volt);
   for (const BridgeCells& bc : bridges) {
     double dv = mean_at(volt, bc.a) - mean_at(volt, bc.b);
     out.lumped.push_back({bc.bridge->ref, dv / bc.bridge->ohm, dv * dv / bc.bridge->ohm});

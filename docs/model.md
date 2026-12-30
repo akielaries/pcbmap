@@ -26,7 +26,8 @@ anything that changes with time are not modelled either.
 
 ## supply
 
-One layer's supply copper is treated as a sheet resistor (1.72e-8 ohm m). The source pads are held at the
+The supply copper of every layer is treated as a sheet resistor (1.72e-8 ohm m), and the layers are joined
+by the barrels of the vias and plated holes on the supply nets. The source pads are held at the
 supply voltage, loads draw fixed currents at their pads, and fuses and shunts are resistors between their pads.
 Each supply net gets its own picture so neighbouring nets never short through a shared cell. Copper not joined
 to the source is left out.

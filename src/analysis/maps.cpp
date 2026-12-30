@@ -19,13 +19,6 @@ double largest(const Field& f) {
   return best;
 }
 
-// the supply maps live on one layer; the others stay dark
-std::vector<Field> only_on(const Field& f, int layer, int layer_count) {
-  std::vector<Field> out(layer_count, Field(f.nx, f.ny, kNone));
-  out[layer] = f;
-  return out;
-}
-
 }  // namespace
 
 Map heat_map(const HeatResult& heat) {
@@ -41,12 +34,16 @@ Map heat_map(const HeatResult& heat) {
   return m;
 }
 
-Map current_map(const DcResult& dc, int layer_count) {
-  Field j = dc.density;
-  for (float& x : j.v) {
-    if (!(x > 1e-3f)) {
-      x = kNone;  // copper that carries next to nothing would only add clutter
+Map current_map(const DcResult& dc) {
+  std::vector<Field> j = dc.density;
+  double most = 0.0;
+  for (Field& layer : j) {
+    for (float& x : layer.v) {
+      if (!(x > 1e-3f)) {
+        x = kNone;  // copper that carries next to nothing would only add clutter
+      }
     }
+    most = std::max(most, largest(layer));
   }
   Map m;
   m.id = "current";
@@ -56,17 +53,19 @@ Map current_map(const DcResult& dc, int layer_count) {
            "Narrow necks glow.";
   m.ramp = "heat";
   m.min = 0.01;
-  m.max = std::max(largest(j), 0.02);
+  m.max = std::max(most, 0.02);
   m.log = true;
   m.sparse = true;
-  m.layers = only_on(j, dc.layer, layer_count);
+  m.layers = std::move(j);
   return m;
 }
 
-Map drop_map(const DcResult& dc, double supply_volt, int layer_count) {
-  Field drop = dc.volt;
-  for (float& x : drop.v) {
-    x = static_cast<float>((supply_volt - x) * 1e3);
+Map drop_map(const DcResult& dc, double supply_volt) {
+  std::vector<Field> drop = dc.volt;
+  for (Field& layer : drop) {
+    for (float& x : layer.v) {
+      x = static_cast<float>((supply_volt - x) * 1e3);
+    }
   }
   Map m;
   m.id = "drop";
@@ -76,7 +75,7 @@ Map drop_map(const DcResult& dc, double supply_volt, int layer_count) {
   m.ramp = "cool";
   m.max = std::max(dc.worst_drop_mv, 1.0);
   m.sparse = true;
-  m.layers = only_on(drop, dc.layer, layer_count);
+  m.layers = std::move(drop);
   return m;
 }
 
