@@ -1,0 +1,84 @@
+{
+ "name": "Compute board",
+ "board": "../../signalmesh_CAD/boards/MAIN_COMPUTE_BOARD/v1_r1/MAIN_COMPUTE_BOARD.kicad_pcb",
+ "cell_mm": 0.5,
+ "plating_um": 20.0,
+ "stack": {
+  "F.Cu": {
+   "cu_um": 35.0,
+   "slab_mm": 0.0382,
+   "below_mm": 0.0764
+  },
+  "In1.Cu": {
+   "cu_um": 15.2,
+   "slab_mm": 0.1132,
+   "below_mm": 0.15
+  },
+  "In2.Cu": {
+   "cu_um": 15.2,
+   "slab_mm": 0.1802,
+   "below_mm": 0.2104
+  },
+  "In3.Cu": {
+   "cu_um": 15.2,
+   "slab_mm": 0.37270000000000003,
+   "below_mm": 0.535
+  },
+  "In4.Cu": {
+   "cu_um": 15.2,
+   "slab_mm": 0.37270000000000003,
+   "below_mm": 0.2104
+  },
+  "In5.Cu": {
+   "cu_um": 15.2,
+   "slab_mm": 0.1802,
+   "below_mm": 0.15
+  },
+  "In6.Cu": {
+   "cu_um": 15.2,
+   "slab_mm": 0.1132,
+   "below_mm": 0.0764
+  },
+  "B.Cu": {
+   "cu_um": 35.0,
+   "slab_mm": 0.0382,
+   "below_mm": 0.0
+  }
+ },
+ "air": {
+  "ambient_c": 25.0,
+  "h_top": 11.0,
+  "h_bottom": 11.0
+ },
+ "parts": {
+  "U9": 0.25,
+  "U6": 0.2,
+  "J19": 1.0,
+  "U11": 0.5,
+  "U100": 1.5,
+  "U10": 0.12,
+  "J18": 1.0,
+  "U2": 0.4,
+  "U21": 0.3,
+  "U3": 0.4,
+  "U5": 0.25,
+  "U17": 0.5,
+  "U13": 0.2
+ },
+ "dc_heat_parts": [],
+ "crosstalk": {
+  "skip": "(GND|VSS|VCC|VDD|VBUS|VIN|VBAT|VNEG|^\\+|[0-9]V[0-9]|[0-9]V$|[0-9]V_|^$|unconnected)",
+  "height_mm": 0.0764,
+  "reach_mm": 1.5,
+  "speed": [
+   [
+    "RESET|RST|PRESENT|ADDR|ALERT|LED|ENABLE|_EN$|BOOT|TERM|INT_N|IRQ",
+    0.0
+   ],
+   [
+    "SDA|SCL|I2C|UART|CS_N|CAN|RS485|TMS|TDI|TDO",
+    0.25
+   ]
+  ]
+ }
+}

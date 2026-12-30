@@ -1,0 +1,19 @@
+# run from the repository root: doxygen Doxyfile  (or: cmake --build build --target docs)
+PROJECT_NAME           = pcbmap
+PROJECT_BRIEF          = "heat, supply and crosstalk maps on the copper of a KiCad board"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = README.md docs src
+FILE_PATTERNS          = *.h *.md
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+IMAGE_PATH             = docs/images
+STRIP_FROM_PATH        = src
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+JAVADOC_AUTOBRIEF      = YES
+SOURCE_BROWSER         = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+HAVE_DOT               = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
