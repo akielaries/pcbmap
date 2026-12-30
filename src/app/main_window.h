@@ -10,6 +10,7 @@ class ControlsPanel;
 class InputsDialog;
 class LegendPanel;
 class QMenu;
+class QTimer;
 class QToolBar;
 class Session;
 class StackView;
@@ -25,6 +26,8 @@ class MainWindow : public QMainWindow {
   void open_last();
   /// pick a map by its id (heat, current, drop, xtalk) once results are in
   void prefer_mode(const QString& id) { wanted_mode_ = id; }
+  /// scripted runs (screenshots) leave the stored settings alone
+  void keep_settings(bool on) { keep_settings_ = on; }
   StackView* view() const { return view_; }
   /// where in a ranged supply to solve; the slider in the controls bar does the same
   void set_supply_volt(double volt);
@@ -41,6 +44,7 @@ class MainWindow : public QMainWindow {
   void show_analysis(std::shared_ptr<const pm::Analysis> analysis);
   void set_mode(int index);
   void apply_settings();
+  void store_view();
   void log_result(double total_ms);
 
   // main_window_menus.cpp
@@ -58,6 +62,7 @@ class MainWindow : public QMainWindow {
   void export_image();
   void export_report();
   void export_settings();
+  void import_inputs();
   void show_inputs();
   void note_changes(const pm::Analysis& before, const pm::Analysis& after);
   void show_preferences();
@@ -79,6 +84,8 @@ class MainWindow : public QMainWindow {
   AppSettings settings_;
   std::shared_ptr<const pm::Analysis> analysis_;
   QString wanted_mode_;
+  QTimer* store_soon_ = nullptr;  ///< writes the settings a moment after the last change
+  bool keep_settings_ = true;
   double supply_volt_ = 0.0;  ///< chosen with the slider; 0: the low end of the range
   int updates_ = 0;
 };

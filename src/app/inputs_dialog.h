@@ -23,8 +23,6 @@ class InputsDialog : public QDialog {
  public:
   explicit InputsDialog(QWidget* parent);
 
-  /// board_path is empty when a json config is open; it carries its own numbers, so
-  /// the table is shown read-only
   void show_parts(const std::vector<pm::PartRow>& parts, const QString& board_path);
 
  private:

@@ -7,7 +7,7 @@
 
 #include "analysis/analysis.h"
 
-/// defaults for boards opened without a json config
+/// the preferences a solve starts from; a board's pcbmap file may override them
 struct SolveOptions {
   double cell_mm = 0.5;
   double ambient_c = 25.0;
@@ -26,13 +26,13 @@ class SolveWorker : public QObject {
   explicit SolveWorker(QObject* parent = nullptr);
   ~SolveWorker() override;
 
-  /// path is a config .json or a bare .kicad_pcb
+  /// path is a .kicad_pcb, or the .kicad_pro or .pcbmap.json beside one
   void request(const QString& path, const SolveOptions& options);
   bool busy() const { return busy_; }
 
  signals:
   void started();
-  /// board_path is the board the config pointed at, so it can be watched too
+  /// board_path is the board that was read, so it can be watched
   void finished(std::shared_ptr<const pm::Analysis> analysis, const QString& board_path);
   void failed(const QString& message);
 

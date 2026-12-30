@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QStatusBar>
+#include <QTimer>
 #include <QTime>
 #include <QVBoxLayout>
 
@@ -63,6 +64,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     statusBar()->showMessage("could not update: " + message);
     qWarning().noquote() << "could not update:" << message;
   });
+  // sliders are written out as they move, so nothing is lost when the app is
+  // stopped from the terminal instead of closed
+  store_soon_ = new QTimer(this);
+  store_soon_->setSingleShot(true);
+  store_soon_->setInterval(400);
+  connect(store_soon_, &QTimer::timeout, this, &MainWindow::store_view);
+  for (auto moved : {&ControlsPanel::spread_changed, &ControlsPanel::copper_changed, &ControlsPanel::glow_changed}) {
+    connect(controls_, moved, store_soon_, qOverload<>(&QTimer::start));
+  }
+  wanted_mode_ = settings_.mode;
   build_menus();
   legend_->show_map(nullptr);
   setWindowTitle("pcbmap");
@@ -100,12 +111,19 @@ void MainWindow::open_last() {
   }
 }
 
-void MainWindow::closeEvent(QCloseEvent* e) {
+void MainWindow::store_view() {
+  if (!keep_settings_) {
+    return;
+  }
   settings_.spread = controls_->spread();
   settings_.copper = controls_->copper();
   settings_.glow = controls_->glow();
   settings_.window_geometry = saveGeometry();
   settings_.save();
+}
+
+void MainWindow::closeEvent(QCloseEvent* e) {
+  store_view();
   QMainWindow::closeEvent(e);
 }
 
@@ -212,6 +230,8 @@ void MainWindow::set_mode(int index) {
   if (index != view_->mode()) {
     qInfo().noquote() << "map:" << QString::fromStdString(analysis_->maps[index].label);
   }
+  settings_.mode = QString::fromStdString(analysis_->maps[index].id);
+  store_soon_->start();
   view_->set_mode(index);
   controls_->set_mode(index);
   legend_->show_map(&analysis_->maps[index]);

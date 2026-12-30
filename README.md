@@ -8,14 +8,15 @@ current, voltage drop and crosstalk. It runs beside KiCad and refreshes each tim
 ## how it works
 
 1. Reads the `.kicad_pcb` directly (tracks, vias, pads, filled zones, stack-up). KiCad is not needed to run it.
-   What the layout cannot say (part power, supply loads) is typed into a small table.
+   What the layout cannot say (part power, supply loads) is typed into a small table and kept in
+   `BOARD.pcbmap.json` beside the board.
 2. Draws the copper of every layer into a 0.5 mm grid.
 3. Solves steady-state heat and DC current on that grid, and scores how closely signal tracks run together.
 4. Renders one sheet per layer with OpenGL and colours the maps in a shader.
 5. Watches the board file; a save triggers a new solve (about a second on a 220 x 110 mm board).
 
 Details: [usage](docs/usage.md), [inputs](docs/config.md), [all parameters](docs/parameters.md),
-[the model and its limits](docs/model.md).
+[the model and its limits](docs/model.md), [the maths](docs/math.md).
 
 ## build
 

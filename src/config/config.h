@@ -77,14 +77,18 @@ struct Config {
   /// where in the supply's range to solve; 0 picks the lowest, where currents are highest
   double supply_volt = 0.0;
   bool follow_autosave = true;  ///< read kicad's autosave file when it is newer than the board
-  bool from_board = false;  ///< no config file: work the settings out from the board (see auto_config.h)
 };
 
-/// reads a json config (see docs/config.md); throws std::runtime_error on bad input
-Config load_config(const std::string& json_path);
-
-/// settings for a bare board with no json; the analysis fills in the rest from the board
+/// settings for a board; the analysis works the rest out from the board (see auto_config.h)
 Config config_for_board(const std::string& board_path);
+
+/// lays the optional settings of a board's pcbmap file over cfg: cell_mm, plating_um, air,
+/// stack and crosstalk. a missing file or key changes nothing; a broken file throws
+void apply_board_file(Config& cfg, const std::string& file);
+
+/// writes a pcbmap file to `to` from another one, or from a config of the old kind
+/// (the one that named its board and listed parts, dc and loads); see docs/config.md
+void import_inputs(const std::string& from, const std::string& to);
 
 /// picks the voltage to solve at from the supply's range and turns constant-power
 /// loads into amps at that voltage

@@ -54,8 +54,17 @@ void save_inputs(const std::string& file, const std::vector<PartInput>& inputs) 
       parts[part.ref] = std::move(values);
     }
   }
+  // the file may hold more than parts (a stack, crosstalk rules); leave that as it is
+  nlohmann::ordered_json doc = nlohmann::ordered_json::object();
+  if (std::ifstream old(file); old) {
+    doc = nlohmann::ordered_json::parse(old, nullptr, false);
+    if (!doc.is_object()) {
+      doc = nlohmann::ordered_json::object();
+    }
+  }
+  doc["parts"] = parts;
   std::ofstream out(file);
-  out << nlohmann::json{{"parts", parts}}.dump(1) << "\n";
+  out << doc.dump(1) << "\n";
   if (!out) {
     throw std::runtime_error("cannot write " + file);
   }
@@ -98,9 +107,7 @@ Board open_board(const Config& cfg) {
   std::string file = cfg.follow_autosave ? newest_board_file(cfg.board_path) : cfg.board_path;
   Board board = read_board(file);
   board.read_from = file;
-  if (cfg.from_board) {
-    apply_inputs(board, load_inputs(inputs_path(cfg.board_path)));
-  }
+  apply_inputs(board, load_inputs(inputs_path(cfg.board_path)));
   return board;
 }
 

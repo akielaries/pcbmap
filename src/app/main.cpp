@@ -1,5 +1,4 @@
 // pcbmap: copper layers of a kicad board as a 3d stack with physical maps on them
-//   pcbmap configs/backplane.json
 //   pcbmap board.kicad_pcb
 //   pcbmap                          reopens the last board
 // extras, mostly for testing:
@@ -9,6 +8,8 @@
 //   --after <n>                        with --screenshot: wait for the n-th result (live update tests)
 //   --press <keys>                     with --screenshot: type these keys into the view first, e.g. "F"
 //   --wait <ms>                        with --press: how long to let the move play before the shot
+
+#include <csignal>
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -20,6 +21,11 @@
 #include "app/inputs_dialog.h"
 #include "app/main_window.h"
 #include "app/stack_view.h"
+
+namespace {
+// set from the signal handler, read by a timer in the event loop
+volatile std::sig_atomic_t g_stop = 0;
+}  // namespace
 
 int main(int argc, char** argv) {
   QSurfaceFormat format;
@@ -37,7 +43,7 @@ int main(int argc, char** argv) {
 
   QCommandLineParser args;
   args.addHelpOption();
-  args.addPositionalArgument("file", "a config .json or a .kicad_pcb");
+  args.addPositionalArgument("file", "a .kicad_pcb");
   args.addOption({"mode", "map to start on", "id"});
   args.addOption({"screenshot", "save the window to this png and quit", "file"});
   args.addOption({"after", "take the screenshot after this many results", "n", "1"});
@@ -52,7 +58,20 @@ int main(int argc, char** argv) {
     QLoggingCategory::setFilterRules("default.info=false");
   }
   MainWindow window;
-  window.prefer_mode(args.value("mode"));
+  if (args.isSet("mode")) {
+    window.prefer_mode(args.value("mode"));
+  }
+  window.keep_settings(!args.isSet("screenshot"));
+  // ctrl+c in the terminal closes the window the normal way, so settings are kept
+  std::signal(SIGINT, [](int) { g_stop = 1; });
+  std::signal(SIGTERM, [](int) { g_stop = 1; });
+  QTimer stop_watch;
+  QObject::connect(&stop_watch, &QTimer::timeout, &window, [&window] {
+    if (g_stop) {
+      window.close();
+    }
+  });
+  stop_watch.start(150);
   window.set_supply_volt(args.value("volt").toDouble());
   if (args.positionalArguments().isEmpty()) {
     window.open_last();

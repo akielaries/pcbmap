@@ -102,22 +102,16 @@ void InputsDialog::show_parts(const std::vector<pm::PartRow>& parts, const QStri
 }
 
 void InputsDialog::rebuild() {
-  bool editable = !board_path_.isEmpty();
-  guess_->setEnabled(editable);
-  intro_->setText(editable
-                      ? "Type what the layout cannot know. <b>Heat</b>: watts a part burns. <b>Supply in</b>: the "
-                        "voltage, or a range like 9-24, on the one part the supply enters through. <b>Draws</b>: "
-                        "amps each part takes from it, or watts written as 7.2W. <b>Series</b>: resistance of a fuse in the supply path. Values like 0.35, 350m "
-                        "or 12 V all work; clear a cell to remove it. Grey values come from the schematic."
-                      : "A JSON config is open and carries its own numbers, so this list is read-only. Open the "
-                        "board file itself to type values here.");
+  intro_->setText("Type what the layout cannot know. <b>Heat</b>: watts a part burns. <b>Supply in</b>: the "
+                  "voltage, or a range like 9-24, on the one part the supply enters through. <b>Draws</b>: "
+                  "amps each part takes from it, or watts written as 7.2W. <b>Series</b>: resistance of a fuse "
+                  "in the supply path. Values like 0.35, 350m or 12 V all work; clear a cell to remove it. "
+                  "Grey values come from the schematic.");
   inputs_.clear();
-  if (editable) {
-    try {
-      inputs_ = pm::load_inputs(pm::inputs_path(board_path_.toStdString()));
-    } catch (const std::exception&) {
-      // a broken file is reported by the solve; start the table from nothing
-    }
+  try {
+    inputs_ = pm::load_inputs(pm::inputs_path(board_path_.toStdString()));
+  } catch (const std::exception&) {
+    // a broken file is reported by the solve; start the table from nothing
   }
 
   QSignalBlocker quiet(table_);
@@ -135,9 +129,6 @@ void InputsDialog::rebuild() {
         item->setText(QString::fromStdString(mine ? slot(*typed, c) : slot(part, c)));
         if (!mine) {
           item->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
-        }
-        if (!editable) {
-          item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
         }
       }
       table_->setItem(r, c, item);

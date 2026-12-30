@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <sstream>
 #include <filesystem>
 #include <stdexcept>
 
@@ -97,17 +98,22 @@ void list_unavailable(Analysis& out, const Config& cfg) {
 
 Config config_from_path(const std::string& path) {
   std::filesystem::path file(path);
-  if (file.extension() == ".kicad_pro") {
+  const std::string own = ".pcbmap.json";
+  std::string name = file.filename().string();
+  if (name.size() > own.size() && name.ends_with(own)) {
+    file = file.parent_path() / (name.substr(0, name.size() - own.size()) + ".kicad_pcb");
+  } else if (file.extension() == ".kicad_pro") {
     file.replace_extension(".kicad_pcb");
+  } else if (file.extension() == ".json") {
+    throw std::runtime_error(path + " is a config of the old kind. Open the board and bring its numbers in "
+                             "with File > Import Inputs, or pcbmap-cli import.");
   }
-  return file.extension() == ".kicad_pcb" ? config_for_board(file.string()) : load_config(path);
+  return config_for_board(file.string());
 }
 
 Analysis analyse(const Board& board, Config cfg) {
   Analysis out;
-  if (cfg.from_board) {
-    derive_config(cfg, board, out.notes);
-  }
+  derive_config(cfg, board, out.notes);
   settle_supply(cfg);
   ensure_stack(cfg, board);
   check_stack(board, cfg);

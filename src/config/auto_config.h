@@ -10,7 +10,7 @@
 
 namespace pm {
 
-/// fills in everything the board itself can tell us, for runs without a config file
+/// fills in everything the board itself can tell us
 ///
 /// the layer stack and the crosstalk settings come straight from the layout. part power
 /// and the supply path are things kicad does not know, so they are read from fields the
@@ -45,7 +45,7 @@ void set_field(Footprint& part, std::string_view field, const std::string& text)
 bool looks_like_rail(const std::string& net);
 bool looks_like_ground(const std::string& net);
 
-/// the config as json text, in the format load_config reads
+/// everything that was worked out for a board, as json text to read or keep
 std::string config_to_json(const Config& cfg);
 
 }  // namespace pm

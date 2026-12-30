@@ -5,7 +5,7 @@ the only part you have to supply.
 
 ## what you enter
 
-Per part, in Edit > Part Inputs, as fields in KiCad, or in a JSON config. Details and examples:
+Per part, in Edit > Part Inputs (kept in `BOARD.pcbmap.json` beside the board) or as fields in KiCad. Details and examples:
 [config.md](config.md).
 
 | parameter | where | example | feeds | what happens without it |
@@ -50,15 +50,14 @@ Per part, in Edit > Part Inputs, as fields in KiCad, or in a JSON config. Detail
 | copper resistivity | 1.72e-8 ohm m |
 | crosstalk reach | neighbours within 1.5 mm |
 
-## only in a JSON config
+## optional keys in BOARD.pcbmap.json
 
-For when the derived values need overriding; the keys are listed in [config.md](config.md).
+For when the derived values need overriding; added by hand next to `parts`, see [config.md](config.md).
 
 | parameter | key |
 |---|---|
 | a different stack than the board declares | `stack` |
-| different cooling on the top and bottom face | `air.h_top`, `air.h_bottom` |
+| ambient and cooling for this board, per face | `air.ambient_c`, `air.h_top`, `air.h_bottom` |
+| grid cell for this board | `cell_mm` |
 | via wall thickness | `plating_um` |
-| supply on one layer only | `dc.layer` |
-| only certain pads of the source or a load | `dc.source.pads`, `dc.loads[].pads` |
 | which nets are skipped, and the speed of each | `crosstalk.skip`, `crosstalk.speed` |

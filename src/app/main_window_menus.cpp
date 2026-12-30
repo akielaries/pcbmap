@@ -17,6 +17,7 @@ void MainWindow::build_menus() {
   recent_menu_ = file->addMenu("Open &Recent");
   file->addAction("Re&load\tF5", session_, &Session::reload);
   file->addSeparator();
+  file->addAction("I&mport Inputs...", this, &MainWindow::import_inputs);
   file->addAction("Export &Image...", QKeySequence("Ctrl+E"), this, &MainWindow::export_image);
   file->addAction("Export Re&port...", this, &MainWindow::export_report);
   file->addAction("Export &Settings as JSON...", this, &MainWindow::export_settings);

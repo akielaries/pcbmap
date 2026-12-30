@@ -16,11 +16,11 @@ struct PartInput {
   bool empty() const { return power.empty() && load.empty() && supply.empty() && ohm.empty(); }
 };
 
-/// where a board's inputs live: BOARD.pcbmap.json beside BOARD.kicad_pcb
+/// a board's pcbmap file: BOARD.pcbmap.json beside BOARD.kicad_pcb
 ///
-/// the file is written by the viewer's inputs table, so nobody has to write it by hand,
-/// and it holds only what kicad cannot know: watts, amps, the supply voltage and the
-/// resistance of fuses
+/// the one place for what kicad cannot know: watts, amps, the supply voltage and the
+/// resistance of fuses, per part. the viewer's inputs table writes it, so nobody has to
+/// by hand. it may also carry optional settings, see apply_board_file in config.h
 std::string inputs_path(const std::string& board_path);
 
 /// a missing file is simply no inputs; a broken one throws with the file's name
@@ -38,8 +38,8 @@ void apply_inputs(Board& board, const std::vector<PartInput>& inputs);
 std::string autosave_path(const std::string& board_path);
 std::string newest_board_file(const std::string& board_path);
 
-/// reads the board a config names (or its newer autosave, unless the config says no). for a board opened directly its inputs file is
-/// applied too; a json config carries its own numbers and is left alone
+/// reads the board (or its newer autosave, unless the config says no) and lays the
+/// part values of its pcbmap file over the fields from the schematic
 Board open_board(const Config& cfg);
 
 }  // namespace pm

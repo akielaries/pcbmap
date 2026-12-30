@@ -75,7 +75,7 @@ struct Analysis {
 /// that is not connected yet) becomes a warning and the other maps still appear
 Analysis analyse(const Board& board, Config cfg);
 
-/// path is a .kicad_pcb, a .kicad_pro (its board is used) or a config .json
+/// path is a .kicad_pcb, or the .kicad_pro or .pcbmap.json that sits beside one
 Config config_from_path(const std::string& path);
 
 std::string format_report(const Analysis& a);

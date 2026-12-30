@@ -1,5 +1,6 @@
 #include "app/app_settings.h"
 
+#include <QFileInfo>
 #include <QSettings>
 
 AppSettings AppSettings::load() {
@@ -14,7 +15,13 @@ AppSettings AppSettings::load() {
   s.spread = store.value("view/spread", s.spread).toInt();
   s.copper = store.value("view/copper", s.copper).toInt();
   s.glow = store.value("view/glow", s.glow).toInt();
-  s.recent = store.value("recent").toStringList();
+  s.mode = store.value("view/mode").toString();
+  // files that are gone, and configs of the old kind, are of no use in the list
+  for (const QString& file : store.value("recent").toStringList()) {
+    if (QFileInfo::exists(file) && (!file.endsWith(".json") || file.endsWith(".pcbmap.json"))) {
+      s.recent << file;
+    }
+  }
   s.window_geometry = store.value("window/geometry").toByteArray();
   return s;
 }
@@ -30,6 +37,7 @@ void AppSettings::save() const {
   store.setValue("view/spread", spread);
   store.setValue("view/copper", copper);
   store.setValue("view/glow", glow);
+  store.setValue("view/mode", mode);
   store.setValue("recent", recent);
   store.setValue("window/geometry", window_geometry);
 }

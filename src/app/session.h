@@ -15,7 +15,7 @@ class Session : public QObject {
  public:
   explicit Session(QObject* parent = nullptr);
 
-  /// path is a config .json or a bare .kicad_pcb
+  /// path is a .kicad_pcb, or the .kicad_pro or .pcbmap.json beside one
   void open(const QString& path);
   void reload();
   /// new defaults take effect with the next solve, which this starts

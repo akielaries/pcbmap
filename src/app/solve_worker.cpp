@@ -33,10 +33,10 @@ void SolveWorker::start() {
       board_path = QString::fromStdString(cfg.board_path);
       cfg.supply_volt = options.supply_volt;
       cfg.follow_autosave = options.follow_autosave;
-      if (cfg.from_board) {
-        cfg.cell_mm = options.cell_mm;
-        cfg.air = {options.ambient_c, options.air_w_m2k, options.air_w_m2k};
-      }
+      cfg.cell_mm = options.cell_mm;
+      cfg.air = {options.ambient_c, options.air_w_m2k, options.air_w_m2k};
+      // what the board's own file says wins over the preferences
+      pm::apply_board_file(cfg, pm::inputs_path(cfg.board_path));
       pm::Board board = pm::open_board(cfg);
       result = std::make_shared<const pm::Analysis>(pm::analyse(board, cfg));
     } catch (const std::exception& e) {

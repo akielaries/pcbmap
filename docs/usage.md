@@ -2,16 +2,18 @@
 
 ## starting it
 
-    pcbmap <board.kicad_pcb | board.kicad_pro | config.json> [--mode heat|current|drop|xtalk]
+    pcbmap <board.kicad_pcb | board.kicad_pro> [--mode heat|current|drop|xtalk]
 
 Given a board (or its project file) it works out its settings from the board and shows every map it has inputs
-for; the side panel says what to add for the ones that are missing. See [config.md](config.md) for the inputs.
-A JSON config can be passed instead when you want to set everything by hand.
+for; the side panel says what to add for the ones that are missing. The inputs live in one file beside the
+board, `BOARD.pcbmap.json`, which pcbmap writes for you; see [config.md](config.md).
 
-`pcbmap-cli` takes the same argument and prints the results as text. Two more commands:
+`pcbmap-cli` takes the same argument and prints the results as text. More commands:
 
     pcbmap-cli info board.kicad_pcb      # what the reader found in the file
-    pcbmap-cli config board.kicad_pcb    # the settings worked out from the board, as JSON
+    pcbmap-cli config board.kicad_pcb    # everything that was worked out, as JSON
+    pcbmap-cli guess board.kicad_pcb     # rough starting inputs
+    pcbmap-cli import from.json board.kicad_pcb   # copy another board's inputs, or convert an old config
 
 Started without an argument, the viewer reopens the board from last time.
 
@@ -40,7 +42,7 @@ the terminal. The list starts empty when a board is opened and is not kept betwe
 
 | menu | entries |
 |---|---|
-| File | Open, Open Recent, Reload, Export Image (the window as PNG), Export Report (the numbers as text), Export Settings as JSON, Quit |
+| File | Open, Open Recent, Reload, Import Inputs (from another pcbmap file), Export Image (the window as PNG), Export Report (the numbers as text), Export Settings as JSON, Quit |
 | Edit | Part Inputs (watts, amps and supply per part, see [config.md](config.md)), Copy 3D Image (the picture alone, to the clipboard) |
 | View | pick a map, flip, home, the six axis views, zoom |
 | Preferences | the preferences dialog, and Colours to switch theme directly |
@@ -53,11 +55,11 @@ preferences.
 ## what is remembered
 
 There is nothing to save: pcbmap never changes the board. Preferences (colours, grid cell size, ambient temperature,
-cooling per face, wheel direction), the slider positions, the window size and the recent files are remembered
-between runs, in `~/.config/pcbmap/pcbmap.conf` on Linux. Grid and cooling preferences apply to boards opened directly; a JSON config keeps its own values.
+cooling per face, wheel direction), the slider positions, the map last shown, the window size and the recent files are remembered
+between runs, in `~/.config/pcbmap/pcbmap.conf` on Linux.
+They are written as you change them, so stopping the app with ctrl+c in the terminal loses nothing.
 
-Export Settings as JSON writes everything pcbmap worked out from the board as a config file, which can be
-edited and opened in place of the board.
+Export Settings as JSON writes everything pcbmap worked out from the board and its inputs, to read or keep.
 
 ## working beside KiCad
 
@@ -66,7 +68,7 @@ pcbmap reads the saved board file, never KiCad's memory, and never writes to the
 - Save in KiCad and the maps update on their own. The camera, the chosen map and all sliders stay put.
 - The maps use the zone fills stored in the file. Press B in KiCad before saving if zones changed.
 - Part fields travel with the board: change one in the schematic, update the PCB, save, and the maps follow.
-  When a JSON config is used, editing it refreshes too.
+  Editing `BOARD.pcbmap.json` by hand refreshes too.
 - If a save breaks something a map needs (say the supply no longer reaches a load), that map is skipped with a
   note in the side panel and the others still update.
 - F5 forces a reload.

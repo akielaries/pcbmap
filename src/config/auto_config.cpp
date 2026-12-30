@@ -5,6 +5,9 @@
 namespace pm {
 
 void derive_crosstalk(Config& cfg) {
+  if (cfg.crosstalk) {
+    return;  // the board's pcbmap file brought its own rules
+  }
   CrosstalkConfig xt;
   // the same pattern looks_like_rail uses, so supplies and ground are never "signals"
   xt.skip = "(GND|VSS|VCC|VDD|VBUS|VIN|VBAT|VNEG|^\\+|[0-9]V[0-9]|[0-9]V$|[0-9]V_|^$|unconnected)";

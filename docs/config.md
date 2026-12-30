@@ -62,7 +62,7 @@ press Enter; the maps update about a second later. Clear a cell to remove the va
 ![the part inputs table](images/inputs.png)
 
 Chips, connectors, fuses and inductors are listed; tick "show every part" for the rest, or type in the search
-box. Values are kept in `BOARD.pcbmap.json` beside the board, written by pcbmap. Grey values come from
+box. Values are kept in `BOARD.pcbmap.json` beside the board, written by pcbmap (described further down). Grey values come from
 fields in the schematic; typing over one overrides it.
 
 ### guessing
@@ -167,34 +167,38 @@ about 130 mV is in copper: this path runs through tracks as narrow as 0.15 to 0.
 Only the 12 V tree is mapped. The rails the converters make (5 V, 3.3 V, 1.8 V and so on) are separate
 supplies; what their parts draw shows up as the converters' load.
 
-## optional: a JSON config
+## the file: BOARD.pcbmap.json
 
-To override what pcbmap works out (the stack, which nets count as signals, the supply path), pass a JSON
-file instead of the board. `pcbmap-cli config board.kicad_pcb > board.json` writes one with everything pcbmap worked out,
-ready to edit. `configs/backplane.json` is a hand-written example.
+Everything pcbmap is told about a board is in one file beside it, named after the board. The inputs table
+writes it; it can also be edited by hand, and the maps refresh when it changes. `examples/` has the files
+for the two boards above. To reuse one, copy it beside your board under the board's name, or use
+File > Import Inputs.
 
 ```json
 {
-  "name": "Backplane",
-  "board": "../boards/backplane.kicad_pcb",
+  "parts": {
+    "J1":  { "Supply_V": "9-24" },
+    "F1":  { "Ohm": "0.012" },
+    "J4":  { "Load_A": "1.5" },
+    "U1":  { "Power_W": "0.35", "Load_A": "3W" },
+    "U10": { "Power_W": "1.0" }
+  }
+}
+```
+
+`parts` is all most boards need. The rest is optional, for overriding what is worked out from the board:
+
+```json
+{
+  "parts": {},
   "cell_mm": 0.5,
   "plating_um": 20,
+  "air": { "ambient_c": 25, "h_top": 11, "h_bottom": 11 },
   "stack": {
     "F.Cu":   { "cu_um": 35, "slab_mm": 0.24, "below_mm": 0.48 },
     "In1.Cu": { "cu_um": 35, "slab_mm": 0.48, "below_mm": 0.48 },
     "In2.Cu": { "cu_um": 35, "slab_mm": 0.48, "below_mm": 0.48 },
     "B.Cu":   { "cu_um": 35, "slab_mm": 0.24, "below_mm": 0.0 }
-  },
-  "air": { "ambient_c": 25, "h_top": 11, "h_bottom": 11 },
-  "parts": { "U10": 1.0, "U1": 0.35 },
-  "dc_heat_parts": ["F1", "R10"],
-  "dc": {
-    "layer": "F.Cu",
-    "volt": 12.0,
-    "nets": ["/POWER/VIN_RAW", "VBUS", "S0_VBUS"],
-    "source": { "ref": "J1" },
-    "bridges": [ { "ref": "F1", "a": "/POWER/VIN_RAW", "b": "VBUS", "ohm": 0.012 } ],
-    "loads": [ { "ref": "J4", "name": "slot 0", "amp": 1.5 } ]
   },
   "crosstalk": {
     "skip": "(^GND$|VBUS|^\\+|^$)",
@@ -207,20 +211,15 @@ ready to edit. `configs/backplane.json` is a hand-written example.
 
 | key | meaning |
 |---|---|
-| `board` | path to the `.kicad_pcb`, relative to the config file |
-| `cell_mm` | grid cell size; 0.5 is a good default |
+| `parts` | per part reference: `Power_W`, `Load_A`, `Supply_V`, `Ohm`, as text, the same as the table's columns |
+| `cell_mm` | grid cell size for this board; left out: the one in Preferences |
+| `air` | ambient temperature and one cooling coefficient per face in W/m2K; left out: Preferences |
 | `plating_um` | copper wall thickness of vias and plated holes |
 | `stack` | per copper layer, front to back: copper thickness, the laminate that spreads heat with it (`slab_mm`), and the dielectric down to the next layer (`below_mm`). Left out: derived from the board's stack-up |
-| `air` | ambient temperature and one cooling coefficient per face in W/m2K; 11 is still air |
-| `parts` | watts dissipated per part reference; drives the heat map |
-| `dc` | the supply path; drives the current and voltage drop maps. `layer` limits it to one copper layer, leave it out to use all of them |
-| `dc.nets` | every net the supply current flows through |
-| `dc.source` | the part the supply enters through; its pads on the supply nets are held at `volt` |
-| `dc.bridges` | two-pad parts in the path (fuse, shunt) as a resistance between net `a` and net `b` |
-| `dc.loads` | parts that draw current. `pads` (a list of pad numbers) narrows it to certain pads |
-| `dc_heat_parts` | bridges whose own loss is added to the heat map |
 | `crosstalk.skip` | regular expression for nets that are not signals (ground, supplies) |
 | `crosstalk.height_mm` | height of the tracks above their reference plane |
 | `crosstalk.reach_mm` | how far to look for a neighbour |
 | `crosstalk.speed` | `[pattern, factor]` pairs, first match wins: 1 for fast nets, 0 for static ones. Unlisted nets count as fast |
 
+The supply path (which nets, which fuses and shunts) is always traced from the board, starting at the part
+with `Supply_V`.

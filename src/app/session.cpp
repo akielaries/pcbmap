@@ -11,17 +11,10 @@ Session::Session(QObject* parent) : QObject(parent) {
   connect(&worker_, &SolveWorker::failed, this, &Session::failed);
   connect(&worker_, &SolveWorker::finished, this,
           [this](std::shared_ptr<const pm::Analysis> analysis, const QString& board_path) {
-            // watch the config as well as the board it names: editing a load or a
-            // part's watts should refresh the maps just like a board save does
-            QStringList files{path_};
-            if (QFileInfo(board_path) != QFileInfo(path_)) {
-              files << board_path;
-            }
-            // and the inputs file beside a board opened directly; it may not exist yet,
-            // the folder watch notices when the inputs table first writes it
-            if (analysis->config.from_board) {
-              files << QString::fromStdString(pm::inputs_path(board_path.toStdString()));
-            }
+            // the board and its pcbmap file: editing a part's watts should refresh the
+            // maps just like a board save does. the file may not exist yet, the folder
+            // watch notices when the inputs table first writes it
+            QStringList files{board_path, QString::fromStdString(pm::inputs_path(board_path.toStdString()))};
             // kicad's autosave of the board appears a few seconds after an unsaved edit
             files << QString::fromStdString(pm::autosave_path(board_path.toStdString()));
             if (files != watched_) {

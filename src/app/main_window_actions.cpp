@@ -21,7 +21,7 @@
 void MainWindow::choose_file() {
   QString start = settings_.recent.isEmpty() ? QString() : QFileInfo(settings_.recent.first()).absolutePath();
   QString file = QFileDialog::getOpenFileName(
-      this, "Open board", start, "Boards and configs (*.kicad_pcb *.kicad_pro *.json);;All files (*)");
+      this, "Open board", start, "KiCad boards (*.kicad_pcb *.kicad_pro);;All files (*)");
   if (!file.isEmpty()) {
     open(file);
   }
@@ -80,10 +80,32 @@ void MainWindow::export_report() {
 }
 
 void MainWindow::export_settings() {
-  // everything pcbmap worked out from the board, as a config that can be edited
-  // and opened instead of the board
+  // everything pcbmap worked out from the board and its inputs, to read or keep
   if (analysis_) {
-    write_text("Export settings", "JSON config (*.json)", "_config.json", pm::config_to_json(analysis_->config));
+    write_text("Export settings", "JSON (*.json)", "_settings.json", pm::config_to_json(analysis_->config));
+  }
+}
+
+void MainWindow::import_inputs() {
+  if (!analysis_) {
+    return;
+  }
+  std::string target = pm::inputs_path(analysis_->config.board_path);
+  QString from = QFileDialog::getOpenFileName(this, "Import inputs", QString(),
+                                              "pcbmap files and old configs (*.json);;All files (*)");
+  if (from.isEmpty()) {
+    return;
+  }
+  if (QFileInfo::exists(QString::fromStdString(target)) &&
+      QMessageBox::question(this, "Import inputs", "This board already has inputs. Replace them?") !=
+          QMessageBox::Yes) {
+    return;
+  }
+  try {
+    pm::import_inputs(from.toStdString(), target);
+    qInfo().noquote() << "imported" << from;
+  } catch (const std::exception& e) {
+    QMessageBox::warning(this, "Import inputs", QString::fromUtf8(e.what()));
   }
 }
 
@@ -97,9 +119,7 @@ void MainWindow::show_inputs() {
     inputs_ = new InputsDialog(this);
   }
   if (analysis_) {
-    // only a board opened directly takes typed inputs
-    bool direct = analysis_->config.from_board;
-    inputs_->show_parts(analysis_->part_rows, direct ? QString::fromStdString(analysis_->config.board_path) : QString());
+    inputs_->show_parts(analysis_->part_rows, QString::fromStdString(analysis_->config.board_path));
   }
   inputs_->show();
   inputs_->raise();

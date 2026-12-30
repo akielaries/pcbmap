@@ -1,13 +1,17 @@
 // pcbmap-cli: runs the same analysis as the viewer and prints the numbers
-//   pcbmap-cli configs/backplane.json
-//   pcbmap-cli board.kicad_pcb          (settings worked out from the board)
+//   pcbmap-cli board.kicad_pcb          (numbers from the board and its BOARD.pcbmap.json)
 //   pcbmap-cli info board.kicad_pcb     (what the reader found)
-//   pcbmap-cli config board.kicad_pcb   (the settings worked out from the board, as json)
-//   pcbmap-cli guess board.kicad_pcb    (rough starting inputs, as an inputs file)
+//   pcbmap-cli config board.kicad_pcb   (everything that was worked out, as json)
+//   pcbmap-cli guess board.kicad_pcb    (rough starting inputs, as a pcbmap file)
+//   pcbmap-cli import from.json board.kicad_pcb
+//                                       (writes the board's pcbmap file from another one or
+//                                        from a config of the old kind; the last argument may
+//                                        also be the file to write)
 
 #include <chrono>
 #include <cstdio>
 #include <exception>
+#include <filesystem>
 #include <string>
 
 #include "analysis/analysis.h"
@@ -34,13 +38,29 @@ int print_info(const std::string& path) {
   return 0;
 }
 
-int print_config(const std::string& path) {
+pm::Config settings_for(const std::string& path) {
   pm::Config cfg = pm::config_from_path(path);
+  pm::apply_board_file(cfg, pm::inputs_path(cfg.board_path));
+  return cfg;
+}
+
+int import(const std::string& from, const std::string& target) {
+  bool is_board = target.ends_with(".kicad_pcb");
+  std::string to = is_board ? pm::inputs_path(target) : target;
+  if (is_board && std::filesystem::exists(to)) {
+    std::fprintf(stderr, "error: %s is already there; remove it first\n", to.c_str());
+    return 1;
+  }
+  pm::import_inputs(from, to);
+  std::printf("wrote %s\n", to.c_str());
+  return 0;
+}
+
+int print_config(const std::string& path) {
+  pm::Config cfg = settings_for(path);
   pm::Board board = pm::open_board(cfg);
   std::vector<std::string> notes;
-  if (cfg.from_board) {
-    pm::derive_config(cfg, board, notes);
-  }
+  pm::derive_config(cfg, board, notes);
   std::fputs(pm::config_to_json(cfg).c_str(), stdout);
   for (const std::string& n : notes) {
     std::fprintf(stderr, "note: %s\n", n.c_str());
@@ -52,7 +72,7 @@ int print_config(const std::string& path) {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "usage: pcbmap-cli [info|config|guess] <board.kicad_pcb | config.json>\n");
+    std::fprintf(stderr, "usage: pcbmap-cli [info|config|guess] <board.kicad_pcb>\n       pcbmap-cli import <from.json> <board.kicad_pcb>\n");
     return 2;
   }
   try {
@@ -65,11 +85,14 @@ int main(int argc, char** argv) {
       pm::save_inputs("/dev/stdout", pm::guess_inputs(pm::open_board(cfg)));
       return 0;
     }
+    if (std::string(argv[1]) == "import" && argc >= 4) {
+      return import(argv[2], argv[3]);
+    }
     if (std::string(argv[1]) == "config" && argc >= 3) {
       return print_config(argv[2]);
     }
     auto start = std::chrono::steady_clock::now();
-    pm::Config cfg = pm::config_from_path(argv[1]);
+    pm::Config cfg = settings_for(argv[1]);
     pm::Board board = pm::open_board(cfg);
     double read_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
     pm::Analysis a = pm::analyse(board, cfg);
