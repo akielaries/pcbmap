@@ -14,7 +14,8 @@ current, voltage drop and crosstalk. It runs beside KiCad and refreshes each tim
 4. Renders one sheet per layer with OpenGL and colours the maps in a shader.
 5. Watches the board file; a save triggers a new solve (about a second on a 220 x 110 mm board).
 
-Details: [usage](docs/usage.md), [inputs](docs/config.md), [the model and its limits](docs/model.md).
+Details: [usage](docs/usage.md), [inputs](docs/config.md), [all parameters](docs/parameters.md),
+[the model and its limits](docs/model.md).
 
 ## build
 
