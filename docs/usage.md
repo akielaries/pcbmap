@@ -13,6 +13,7 @@ board, `BOARD.pcbmap.json`, which pcbmap writes for you; see [config.md](config.
     pcbmap-cli info board.kicad_pcb      # what the reader found in the file
     pcbmap-cli config board.kicad_pcb    # everything that was worked out, as JSON
     pcbmap-cli guess board.kicad_pcb     # rough starting inputs
+    pcbmap-cli pairs board.kicad_pcb ETH # every coupled signal pair, here those named like ETH
     pcbmap-cli import from.json board.kicad_pcb   # copy another board's inputs, or convert an old config
 
 Started without an argument, the viewer reopens the board from last time.

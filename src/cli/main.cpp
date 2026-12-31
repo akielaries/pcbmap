@@ -3,6 +3,8 @@
 //   pcbmap-cli info board.kicad_pcb     (what the reader found)
 //   pcbmap-cli config board.kicad_pcb   (everything that was worked out, as json)
 //   pcbmap-cli guess board.kicad_pcb    (rough starting inputs, as a pcbmap file)
+//   pcbmap-cli pairs board.kicad_pcb [text]
+//                                       (every coupled signal pair, or those named like text)
 //   pcbmap-cli import from.json board.kicad_pcb
 //                                       (writes the board's pcbmap file from another one or
 //                                        from a config of the old kind; the last argument may
@@ -72,7 +74,7 @@ int print_config(const std::string& path) {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "usage: pcbmap-cli [info|config|guess] <board.kicad_pcb>\n       pcbmap-cli import <from.json> <board.kicad_pcb>\n");
+    std::fprintf(stderr, "usage: pcbmap-cli [info|config|guess|pairs] <board.kicad_pcb>\n       pcbmap-cli import <from.json> <board.kicad_pcb>\n");
     return 2;
   }
   try {
@@ -87,6 +89,19 @@ int main(int argc, char** argv) {
     }
     if (std::string(argv[1]) == "import" && argc >= 4) {
       return import(argv[2], argv[3]);
+    }
+    if (std::string(argv[1]) == "pairs" && argc >= 3) {
+      // every coupled pair, or only those whose names hold the given text
+      pm::Config cfg = settings_for(argv[2]);
+      pm::Analysis a = pm::analyse(pm::open_board(cfg), cfg);
+      std::string want = argc >= 4 ? argv[3] : "";
+      for (const pm::CoupledPair& p : a.report.pairs) {
+        if (p.victim.find(want) != std::string::npos || p.aggressor.find(want) != std::string::npos) {
+          std::printf("%-18s %-18s %-7s score %5.1f  together %6.1f mm  gap %.2f mm\n", p.victim.c_str(),
+                      p.aggressor.c_str(), a.layers[p.layer].c_str(), p.score, p.length_mm, p.gap_mm);
+        }
+      }
+      return 0;
     }
     if (std::string(argv[1]) == "config" && argc >= 3) {
       return print_config(argv[2]);
